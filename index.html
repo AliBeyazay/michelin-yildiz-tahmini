@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Michelin Yıldız Tahmini</title>
+<meta name="description" content="Michelin müfettişlerinin beş kriterine göre restoranınızın hangi ayrıma (Bib Gourmand, bir, iki ya da üç yıldız) yakın olduğunu tahmin edin.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sol sütunda müfettiş defteri gibi kriter formu, sağda yapışkan sonuç kartı; telefonda sonuç üstte */
+:root{
+  --bg:#eef1f0; --paper:#fbfcfb; --ink:#1d2a2b; --muted:#5d6b6a; --line:#d3dbd9;
+  --accent:#9a6b1f; --accent-soft:#f3e7d0; --deep:#234645;
+  --good:#2f7a4f; --warn:#a8741a; --bad:#a3413a;
+  --display:"Young Serif",Georgia,serif; --body:"Figtree",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121a1b; --paper:#1a2425; --ink:#e6ecea; --muted:#9aa9a7; --line:#2d3b3c;
+  --accent:#d7a54c; --accent-soft:#3a2f1c; --deep:#8fc2bd;
+  --good:#6cc08e; --warn:#e0b050; --bad:#e3847b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121a1b; --paper:#1a2425; --ink:#e6ecea; --muted:#9aa9a7; --line:#2d3b3c;
+  --accent:#d7a54c; --accent-soft:#3a2f1c; --deep:#8fc2bd;
+  --good:#6cc08e; --warn:#e0b050; --bad:#e3847b; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+.wrap{max-width:1080px;margin:0 auto;padding-block:32px 56px}
+header{display:grid;gap:6px;margin-bottom:28px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:400 clamp(28px,5vw,42px)/1.1 var(--display);margin:0;text-wrap:balance;color:var(--deep)}
+.lede{color:var(--muted);max-width:62ch;margin:4px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.result{order:-1;position:static!important}}
+.form{display:grid;gap:14px;min-width:0}
+.name{display:grid;gap:6px}
+label.lbl{font-weight:600}
+input[type=text],select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+.crit{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:8px}
+.crit-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.crit h3{margin:0;font:600 16px var(--body)}
+.weight{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.crit p{margin:0;color:var(--muted);font-size:13.5px}
+.slider{display:flex;align-items:center;gap:14px}
+input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+.val{font:500 20px var(--mono);font-variant-numeric:tabular-nums;width:3.2ch;text-align:right;color:var(--deep)}
+.hint{font-size:12.5px;color:var(--muted);font-style:italic;min-height:1.2em}
+h2.sec{font:400 20px var(--display);margin:14px 0 0;color:var(--deep)}
+.extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.checks{display:grid;gap:6px}
+.checks label{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.checks input{margin-top:3px;accent-color:var(--good)}
+.result{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--deep);color:var(--paper);border-radius:10px;padding:22px;display:grid;gap:16px}
+:root[data-theme="dark"] .result{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .result{background:var(--paper);color:var(--ink);border:1px solid var(--line)}}
+.r-label{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.verdict{font:400 30px/1.15 var(--display);margin:2px 0 0}
+.stars{color:var(--accent);font-size:26px;letter-spacing:4px;min-height:1.2em}
+.score{display:flex;align-items:baseline;gap:6px;font-family:var(--mono)}
+.score b{font-size:44px;font-weight:500;font-variant-numeric:tabular-nums}
+.ladder{display:grid;gap:4px}
+.rung{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;padding:6px 10px;border-radius:5px;opacity:.55}
+.rung span:last-child{font-family:var(--mono);font-size:12px;text-align:right}
+.rung.on{opacity:1;background:var(--accent);color:#1d1a12;font-weight:600}
+.notes{display:grid;gap:8px;font-size:13.5px;margin:0;padding:0;list-style:none}
+.notes li{padding-left:14px;position:relative}
+.notes li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.green{font-size:13px;padding:8px 10px;border-radius:6px;border:1px dashed currentColor;opacity:.9}
+.foot{margin-top:28px;color:var(--muted);font-size:12.5px;max-width:70ch}
+.tag{font:11px var(--mono);background:var(--accent-soft);color:var(--ink);padding:2px 8px;border-radius:99px;justify-self:start}
+button{font:inherit;cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.reset,.share{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:6px 12px}
+.share{color:var(--deep);border-color:var(--deep)}
+.copied{font-size:12.5px;color:var(--good)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Müfettiş değerlendirme defteri</span>
+    <h1>Restoranınız hangi ayrıma yakın?</h1>
+    <p class="lede">Michelin müfettişlerinin açıkladığı beş kriteri 0–10 arası puanlayın. Araç ağırlıklı bir skor hesaplar, eşik kurallarını uygular ve olası sonucu gösterir.</p>
+  </header>
+
+  <div class="grid">
+    <form class="form" id="f" onsubmit="return false">
+      <div class="name">
+        <label class="lbl" for="rname">Restoran</label>
+        <input type="text" id="rname" value="Örnek: Moda'da modern Anadolu mutfağı">
+        <span class="tag">Değerler örnektir, kendi restoranınıza göre değiştirin</span>
+      </div>
+      <h2 class="sec">Beş resmi kriter</h2>
+      <div id="crits"></div>
+
+      <h2 class="sec">Ek bilgiler</h2>
+      <div class="extras">
+        <div class="box">
+          <label class="lbl" for="price">Fiyat / değer dengesi</label>
+          <select id="price">
+            <option value="value">Uygun: kaliteye göre fiyat düşük</option>
+            <option value="mid" selected>Orta: fiyat kaliteyle orantılı</option>
+            <option value="high">Yüksek: fine dining fiyatı</option>
+          </select>
+          <span class="hint">Bib Gourmand yalnızca iyi fiyat/değer sunan, yıldız seviyesinin altındaki yerlere verilir.</span>
+        </div>
+        <div class="box">
+          <span class="lbl">Sürdürülebilirlik (Yeşil Yıldız)</span>
+          <div class="checks" id="green">
+            <label><input type="checkbox" id="g1" checked> Yerel üreticilerden doğrudan tedarik</label>
+            <label><input type="checkbox" id="g2" checked> Mevsime göre değişen menü</label>
+            <label><input type="checkbox" id="g3"> Ölçülen atık azaltma programı</label>
+            <label><input type="checkbox" id="g4"> Enerji/su tasarrufu ve kendi bahçesi</label>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="share" id="share">Bağlantıyı kopyala</button>
+        <button type="button" class="reset" id="reset">Örnek değerlere dön</button>
+        <span class="copied" id="copied" aria-live="polite"></span>
+      </div>
+    </form>
+
+    <aside class="result" aria-live="polite">
+      <div>
+        <div class="r-label">Olası sonuç</div>
+        <div class="stars" id="stars"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="score"><b id="score">0</b><span>/ 100 ağırlıklı skor</span></div>
+      <div class="ladder" id="ladder"></div>
+      <div id="greenOut"></div>
+      <div>
+        <div class="r-label" style="margin-bottom:8px">Neden bu sonuç</div>
+        <ul class="notes" id="notes"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <p class="foot">Michelin puanlama formülünü yayımlamaz; ağırlıklar ve eşikler rehberin açıkladığı kriterlere ve ödüllü restoranların genel profiline dayanan bir tahmindir. Yıldızlar yalnızca mutfağa verilir, dekor ve servis doğrudan sayılmaz. Müfettişler anonim ve birden fazla kez gelir, bu yüzden tutarlılık kriteri eşik olarak işler.</p>
+</div>
+
+<script>
+const CRITS=[
+ {id:"ing",name:"Malzeme kalitesi",w:.20,d:"Ürünün tazeliği, kaynağı ve tabakta ne kadar öne çıktığı.",def:8,
+  h:["Endüstriyel/hazır ürün ağırlıklı","Standart toptancı ürünü","İyi ürün, belirgin tedarik seçimi","Seçkin üretici ağı, mevsimin en iyisi","Başka yerde bulunmayan, olağanüstü ürün"]},
+ {id:"tech",name:"Pişirme tekniğinde ustalık",w:.25,d:"Pişirme dereceleri, soslar, dokular; hatasız uygulama.",def:7,
+  h:["Sık teknik hata","Ev mutfağı seviyesi","Doğru ve temiz uygulama","Hassas, iddialı teknik","Kusursuz, referans niteliğinde"]},
+ {id:"flav",name:"Lezzet uyumu",w:.25,d:"Tabaktaki bileşenlerin dengesi ve birbirini tamamlaması.",def:8,
+  h:["Dengesiz, bileşenler çatışıyor","Tek boyutlu","Dengeli ve keyifli","Katmanlı, akılda kalan","Her tabak bütün olarak kusursuz"]},
+ {id:"pers",name:"Şefin kişiliği",w:.15,d:"Mutfağın kendine ait bir kimliği ve imzası var mı?",def:8,
+  h:["Taklit, kimliksiz","Genel geçer menü","Belirgin bir yaklaşım","Güçlü, tanınır imza","Kendi başına bir mutfak dili"]},
+ {id:"cons",name:"Tutarlılık",w:.15,d:"Tüm menü boyunca ve farklı ziyaretlerde aynı seviye.",def:6,
+  h:["Ziyaretten ziyarete çok değişken","Bazı tabaklar zayıf","Genelde istikrarlı","Neredeyse hiç sapma yok","Her gün, her tabakta aynı"]}
+];
+const LADDER=[
+ {k:"none",t:"Rehber dışı",r:"< 55"},
+ {k:"sel",t:"Rehberde önerilen",r:"55–69"},
+ {k:"bib",t:"Bib Gourmand",r:"60+, yıldızsız + uygun fiyat"},
+ {k:"s1",t:"★ Bir yıldız",r:"70–82"},
+ {k:"s2",t:"★★ İki yıldız",r:"83–92, tüm kriterler ≥ 8"},
+ {k:"s3",t:"★★★ Üç yıldız",r:"93+, tüm kriterler ≥ 9"}
+];
+const GREEN=["g1","g2","g3","g4"];
+const DEF_NAME="Örnek: Moda'da modern Anadolu mutfağı";
+const $=id=>document.getElementById(id);
+const hintFor=(c,v)=>c.h[Math.min(4,Math.floor(v/2.01))];
+const fmt=v=>v%1?v.toFixed(1).replace(".",","):String(v);
+
+function build(){
+  $("crits").innerHTML=CRITS.map(c=>`
+   <div class="crit">
+     <div class="crit-top"><h3>${c.name}</h3><span class="weight">ağırlık %${Math.round(c.w*100)}</span></div>
+     <p>${c.d}</p>
+     <div class="slider"><input type="range" id="${c.id}" min="0" max="10" step="0.5" value="${c.def}" aria-label="${c.name}"><span class="val" id="${c.id}-v"></span></div>
+     <div class="hint" id="${c.id}-h"></div>
+   </div>`).join("");
+  $("ladder").innerHTML=LADDER.map(l=>`<div class="rung" data-k="${l.k}"><span>${l.t}</span><span>${l.r}</span></div>`).join("");
+}
+
+// Durum URL hash'inde tutulur, böylece bir değerlendirme bağlantı olarak paylaşılabilir
+function readHash(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  CRITS.forEach(c=>{const n=parseFloat(p.get(c.id));if(n>=0&&n<=10)$(c.id).value=Math.round(n*2)/2;});
+  if(["value","mid","high"].includes(p.get("price")))$("price").value=p.get("price");
+  if(p.has("g")){const g=p.get("g");GREEN.forEach(i=>$(i).checked=g.includes(i.slice(1)));}
+  if(p.has("name"))$("rname").value=p.get("name");
+}
+function writeHash(){
+  const p=new URLSearchParams();
+  CRITS.forEach(c=>p.set(c.id,$(c.id).value));
+  p.set("price",$("price").value);
+  p.set("g",GREEN.filter(i=>$(i).checked).map(i=>i.slice(1)).join(""));
+  if($("rname").value!==DEF_NAME)p.set("name",$("rname").value);
+  history.replaceState(null,"","#"+p.toString());
+}
+
+function calc(){
+  const v={};CRITS.forEach(c=>{v[c.id]=+$(c.id).value;$(c.id+"-v").textContent=fmt(v[c.id]);$(c.id+"-h").textContent=hintFor(c,v[c.id]);});
+  const score=Math.round(CRITS.reduce((s,c)=>s+v[c.id]*c.w*10,0));
+  const min=Math.min(...CRITS.map(c=>v[c.id]));
+  const price=$("price").value;
+  const notes=[];
+  let lvl= score>=93?"s3":score>=83?"s2":score>=70?"s1":score>=55?"sel":"none";
+  const order=["none","sel","s1","s2","s3"];
+  if(lvl==="s3"&&min<9){lvl="s2";notes.push("Üç yıldız için her kriter en az 9 olmalı. Skorunuz yeterli ama bir kriter bu sınırın altında.");}
+  if(lvl==="s2"&&min<8){lvl="s1";notes.push("İki yıldız için her kriter en az 8 olmalı; en zayıf kriteriniz sizi bir yıldızda tutuyor.");}
+  if(v.cons<5&&order.indexOf(lvl)>1){lvl="sel";notes.push("Tutarlılık 5'in altında. Müfettişler birden fazla kez geldiği için değişken bir mutfak yıldız almakta zorlanır.");}
+  else if(v.cons<6.5&&order.indexOf(lvl)>2){lvl="s1";notes.push("Tutarlılık 6,5'in altında olduğu için sonuç bir yıldızla sınırlandı.");}
+  if(v.tech<6&&order.indexOf(lvl)>1){lvl="sel";notes.push("Teknik puanı 6'nın altında. Yıldız için pişirmede hata payı çok düşük olmalı.");}
+  // Bib Gourmand yalnızca yıldız seviyesinin altındaki restoranlara verilir
+  const bibRange=score>=60&&lvl==="sel";
+  const bib=bibRange&&price==="value";
+  const key=bib?"bib":lvl;
+  const V={none:["Şimdilik rehber dışı",""],sel:["Rehberde önerilen restoran",""],bib:["Bib Gourmand",""],s1:["Bir Michelin yıldızı","★"],s2:["İki Michelin yıldızı","★★"],s3:["Üç Michelin yıldızı","★★★"]};
+  $("verdict").textContent=V[key][0];$("stars").textContent=V[key][1];$("score").textContent=score;
+  document.querySelectorAll(".rung").forEach(r=>r.classList.toggle("on",r.dataset.k===key));
+
+  if(bib)notes.unshift("Skor 60 ve üzerinde, yıldız seviyesinin altında ve fiyat/değer dengesi uygun: Bib Gourmand profiline uyuyor.");
+  else if(bibRange)notes.push("Fiyatlar daha uygun olsaydı bu skor Bib Gourmand için yeterli olurdu.");
+  else if(price==="value"&&order.indexOf(lvl)>=2)notes.push("Fiyat/değer dengesi iyi; ancak yıldız seviyesindeki mutfaklar Bib Gourmand yerine yıldız alır.");
+  const next={none:55,sel:70,s1:83,s2:93}[lvl];
+  const weakest=[...CRITS].sort((a,b)=>(v[a.id]-10)*a.w-(v[b.id]-10)*b.w)[0];
+  const low=[...CRITS].sort((a,b)=>v[a.id]-v[b.id])[0];
+  if(next)notes.push(`Bir üst seviye için ${next-score>0?(next-score)+" puan daha":"eşik kurallarını karşılamak"} gerekiyor. En büyük kaldıraç: ${weakest.name.toLocaleLowerCase("tr")} (şu an ${fmt(v[weakest.id])}).`);
+  if(low.id!==weakest.id&&v[low.id]<7)notes.push(`En düşük kriter ${low.name.toLocaleLowerCase("tr")} (${fmt(v[low.id])}). Yüksek ayrımlarda en zayıf halka belirleyici olur.`);
+  if(!next)notes.push("Tüm eşikler karşılanıyor. Bu seviyeyi korumak için tutarlılık her şeyden önemli.");
+  $("notes").innerHTML=notes.map(n=>`<li>${n}</li>`).join("");
+
+  const g=GREEN.filter(i=>$(i).checked).length;
+  $("greenOut").innerHTML= g>=3&&score>=55
+   ? `<div class="green">Yeşil Yıldız adayı: ${g}/4 sürdürülebilirlik uygulaması ve rehber seviyesinde mutfak.</div>`
+   : `<div class="green">Yeşil Yıldız için ${g}/4 uygulama var${score<55?" ve önce rehbere girecek seviyede bir mutfak gerekli":"; en az 3 gerekli"}.</div>`;
+}
+
+build();readHash();calc();
+$("f").addEventListener("input",()=>{calc();writeHash();});
+window.addEventListener("hashchange",()=>{readHash();calc();});
+$("reset").addEventListener("click",()=>{
+  CRITS.forEach(c=>$(c.id).value=c.def);$("price").value="mid";$("rname").value=DEF_NAME;
+  ["g1","g2"].forEach(i=>$(i).checked=true);["g3","g4"].forEach(i=>$(i).checked=false);
+  history.replaceState(null,"",location.pathname+location.search);calc();
+});
+$("share").addEventListener("click",async()=>{
+  writeHash();
+  try{await navigator.clipboard.writeText(location.href);$("copied").textContent="Bağlantı kopyalandı";}
+  catch{$("copied").textContent="Adres çubuğundaki bağlantıyı paylaşabilirsiniz";}
+  setTimeout(()=>$("copied").textContent="",2500);
+});
+</script>
+</body>
+</html>
